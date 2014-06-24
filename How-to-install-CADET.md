@@ -8,4 +8,4 @@
 
 ### Install from Source
 
-See [How to build CADET](https://github.com/modsim/cadet/wiki/Build-CADET).
+See [[How to build CADET|How to build CADET]].
