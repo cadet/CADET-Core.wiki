@@ -3,7 +3,7 @@
 ### Tutorial series
 
 This [[series|Tutorial.Steps Overview]] shows how to setup and use CADET.
-The tutorials explain the provided examples step by step and, hence, .
+The tutorials explain the provided examples step by step and, hence, serves as an entry point for beginners.
 
 Head over to the [[overview|Tutorial.Steps Overview]] and jump right in.
 
