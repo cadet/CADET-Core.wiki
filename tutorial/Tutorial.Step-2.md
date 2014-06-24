@@ -2,7 +2,7 @@
 
 ## Summary
 In this tutorial we will build a simple forward simulation having one component.
-The complete code is saved in [examples/forward/singleComponentLangmuir.m](../blob/master/src/cadet-mi/examples/forward/singleComponentLangmuir.m).
+The complete code is saved in [examples/forward/singleComponentLangmuir.m](https://github.com/modsim/CADET/blob/master/src/cadet-mi/examples/forward/singleComponentLangmuir.m).
 
 ## Step by step
 
@@ -164,7 +164,7 @@ The rest of the code is concerned with plotting the simulated chromatogram.
 end
 ```
 
-[[tutorial/tutorial-step2-scl.png]]
+[[tutorial-step2-scl.png]]
 
 ## Exercises
 
