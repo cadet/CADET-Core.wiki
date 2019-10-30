@@ -23,7 +23,7 @@ function singleComponentLangmuir()
 We need to create the model and specify its parameters.
 Since we want to use the General Rate Model, an object of class `ModelGRM` is created and saved in the variable `model`.
 ```matlab
-    model = ModelGRM();
+    model = SingleGRM();
 ```
 Although the order of the parameter specification does not matter, it is reasonable to first specify the number of chemical components in the system.
 ```matlab    
@@ -35,8 +35,8 @@ Next, we are going to specify the initial conditions (concentration of the compo
 These concentrations are entered as vectors where each entry gives the concentration for the corresponding component.
 ```matlab
     % Initial conditions
-	model.initialMobileConcentration = [0.0];  % mol / m^3 (interstitial volume)
-    model.initialSolidConcentration = [0.0];   % mol / m^3 (solid phase)
+    model.initialBulk = [0.0];  % mol / m^3 (interstitial volume)
+    model.initialSolid = [0.0];   % mol / m^3 (solid phase)
 ```
 The units for the different fields and quantities are given in the manual, which resides in your cadet directory.
 
@@ -60,35 +60,32 @@ Note that film, particle, and surface diffusion are all component-specific, i.e.
 Setting the binding model requires some more typing.
 ```matlab
     % Adsorption
-    model.kineticBindingModel = true;
-    model.bindingModel = MultiComponentLangmuirBinding();
-    model.bindingParameters.MCL_KA         = [1.14];    % m^3 / (mol * s)   (mobile phase)
-    model.bindingParameters.MCL_KD         = [0.002];   % 1 / s 
-    model.bindingParameters.MCL_QMAX       = [4.88];    % mol / m^3   (solid phase)
+    mLangmuir = LangmuirBinding();
+    mLangmuir.kineticBinding = true; % Kinetic binding
+    mLangmuir.kA         = [1.14]; % m^3 / (mol * s)   (mobile phase)
+    mLangmuir.kD         = [0.002]; % 1 / s (desorption)
+    mLangmuir.qMax       = [4.88];  % mol / m^3   (solid phase)
+    model.bindingModel = mLangmuir;
 ```
-First, we decide if we want to use the rapid-equilibrium assumption in the binding model (`model.kineticBindingModel = true`), which is not the case here (dynamic binding).
-Second, the binding model itself is selected by assigning an object of the `MultiComponentLangmuirBinding` class to `model.bindingModel`.
+First, we decide if we want to use the rapid-equilibrium assumption in the binding model (`model.kineticBinding = true`), which is not the case here (dynamic binding).
+Second, the binding model itself is selected by assigning an object of the `LangmuirBinding` class to `model.bindingModel`.
 The available binding models are listed (as files) in the bindings directory of your cadet folder.
-Last, the parameters for the binding models are set (`MCL_KA`, `MCL_KD`, and `MCL_QMAX`).
+Last, the parameters for the binding models are set (`kA`, `kD`, and `qMAX`).
 The parameters of a binding model are described in the manual.
-For the Langmuir model, the KA, KD, and QMAX parameters have to be set for each component (they are vectors of length `model.nComponents`).
+For the Langmuir model, the kA, kD, and qMAX parameters have to be set for each component (they are vectors of length `model.nComponents`).
 
 At this point we have the initial conditions, the geometry, the transport parameters, and binding model in place.
 The only thing left is the inlet specification.
 Let us have a look, before discussing it in detail.
 ```matlab
-    % Inlet
-    model.nInletSections = 1;
-    model.sectionTimes = [0.0 10000];  % s
-    model.sectionContinuity = false(model.nInletSections-1,1);
-    
-    model.sectionConstant       = zeros(model.nComponents, model.nInletSections);
-    model.sectionLinear         = zeros(model.nComponents, model.nInletSections);
-    model.sectionQuadratic      = zeros(model.nComponents, model.nInletSections);
-    model.sectionCubic          = zeros(model.nComponents, model.nInletSections);
+    % Inlet    
+    model.constant  = zeros(model.nComponents, 1);
+    model.linear    = zeros(model.nComponents, 1);
+    model.quadratic = zeros(model.nComponents, 1);
+    model.cubic     = zeros(model.nComponents, 1);
 
     % Sec 1
-    model.sectionConstant(1,1)  = 7.14e-3;  % mol / m^3  (interstitial)
+    model.constant(1,1)  = 7.14e-3;  % mol / m^3  (interstitial)
 ```
 First, the number of inlet sections is set.
 A section typically corresponds to an operating step (load, wash, elute etc.), but is also used to indicate changes or discontinuities in parameters.
@@ -122,9 +119,10 @@ There is a dedicated class for the discretization of the General Rate Model call
 We create an object of this class and store it in the `disc` variable.
 ```matlab
     % Discretization
-    disc = DiscretizationGRM();
-    disc.nCellsColumn = 16;
-    disc.nCellsParticle = 4;
+    model.nComponents = 1;
+    model.nCellsColumn = 16; 
+    model.nCellsParticle = 4; 
+    model.nBoundStates = ones(model.nComponents, 1); 
 ```
 After creating the `DiscretizationGRM` object, the number of grid cells in the column is set to `16` and the number of cells in the particle to `4`.
 These are rather low values to make the examples run faster, since they are only for educational purposes.
@@ -137,7 +135,7 @@ As we have seen before with model and discretization, the simulator is also a cl
 It takes the model and discretization stored in the variables `model` and `disc`, respectively.
 ```matlab
     % Simulator
-    sim = Simulator(model, disc);
+    sim = Simulator.create();
 ```
 The simulator is now setup completely and we could go ahead and run the simulation.
 However, we have not set the time points at which we want to evaluate the solution.
@@ -147,16 +145,20 @@ This is done in the following line:
 ```
 Note that the end time must not exceed the last inlet time specified in the model.
 If the time points are not set explicitly, the time integrator outputs the solution at arbitrary time points between `0` and `sectionTimes(end)`.
+   sim.sectionTimes = [0.0 10000.0]; % [s]
+   sim.sectionContinuity = [];
 
 The last remaining step is to actually run the simulation, which is only a call to the `Simulator`'s `simulate()` function.
 ```matlab
+    sim.model = model;
+
     % Run
-    result = sim.simulate();
+    result = sim.run();
 ```
 The results of the simulation (which are by default the time points the solution is evaluated at and the outlet concentrations) are saved in the `result` variable.
 The rest of the code is concerned with plotting the simulated chromatogram.
 ```matlab            
-    plot(result.solution.time, result.solution.outlet);
+    plot(result.solution.time, result.solution.outlet{1,:});
     legend('Comp 1', 'Location', 'NorthWest');
     xlabel('Time [s]');
     ylabel('Outlet concentration [mol/m^3]');
