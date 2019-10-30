@@ -145,8 +145,10 @@ This is done in the following line:
 ```
 Note that the end time must not exceed the last inlet time specified in the model.
 If the time points are not set explicitly, the time integrator outputs the solution at arbitrary time points between `0` and `sectionTimes(end)`.
+```matlab
    sim.sectionTimes = [0.0 10000.0]; % [s]
    sim.sectionContinuity = [];
+```
 
 The last remaining step is to actually run the simulation, which is only a call to the `Simulator`'s `simulate()` function.
 ```matlab
